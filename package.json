@@ -1,0 +1,12 @@
+{
+  "name": "sider-helper",
+  "version": "1.0.0",
+  "description": "这是一个强大的Chrome浏览器扩展，它可以通过AI聊天界面来监控和操作网页元素。",
+  "main": "ai.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}
