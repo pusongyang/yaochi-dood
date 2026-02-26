@@ -31,9 +31,9 @@ async function saveGlobalSettings(settings) {
     return new Promise((resolve) => {
         chrome.storage.sync.set(settings, () => {
             console.log('成功保存全局设置:', settings);
-            globalState.settings = settings;
+            globalState.settings = { ...globalState.settings, ...settings };
             // 广播设置变更到所有活跃标签页
-            broadcastToAllTabs({ action: 'settingsUpdated', settings });
+            broadcastToAllTabs({ action: 'settingsUpdated', settings: globalState.settings });
             resolve(true);
         });
     });

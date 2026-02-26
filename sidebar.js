@@ -254,6 +254,7 @@ function createSidebar() {
                                         <button class="test-ollama-connection px-4 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors w-full">
                                             测试连接
                                         </button>
+                                        <div class="ollama-connection-status text-sm mt-1 text-slate-500"></div>
                                     </div>
                                 </div>
                                 
@@ -496,23 +497,23 @@ function initializeEvents(sidebar, toggle) {
             
             // 根据AI类型显示不同的设置面板
             if (settings.aiType === 'ollama') {
-                const ollamaModel = document.getElementById('ollama-model');
-                const ollamaUrl = document.getElementById('ollama-url');
+                const ollamaModel = sidebar.querySelector('.ollama-model');
+                const ollamaUrl = sidebar.querySelector('.ollama-endpoint');
                 if (ollamaModel) ollamaModel.value = settings.ollamaModel;
                 if (ollamaUrl) ollamaUrl.value = settings.ollamaUrl;
             } else if (settings.aiType === 'openai') {
-                const openaiKey = document.getElementById('openai-key');
-                const openaiModel = document.getElementById('openai-model');
+                const openaiKey = sidebar.querySelector('.openai-api-key');
+                const openaiModel = sidebar.querySelector('.openai-model');
                 if (openaiKey) openaiKey.value = settings.openaiKey;
                 if (openaiModel) openaiModel.value = settings.openaiModel;
             } else if (settings.aiType === 'custom') {
-                const customUrl = document.getElementById('custom-url');
-                const customKey = document.getElementById('custom-key');
+                const customUrl = sidebar.querySelector('.custom-url');
+                const customKey = sidebar.querySelector('.custom-key');
                 if (customUrl) customUrl.value = settings.customUrl;
                 if (customKey) customKey.value = settings.customKey;
             }
             
-            const systemPrompt = document.getElementById('system-prompt');
+            const systemPrompt = sidebar.querySelector('.system-prompt');
             if (systemPrompt) systemPrompt.value = settings.systemPrompt;
             
             return settings;
@@ -526,7 +527,7 @@ function initializeEvents(sidebar, toggle) {
     // 保存设置
     async function saveSettings() {
         try {
-            const systemPrompt = document.getElementById('system-prompt');
+            const systemPrompt = sidebar.querySelector('.system-prompt');
             const settings = {
                 aiType: elements.aiTypeSelect.value,
                 systemPrompt: systemPrompt ? systemPrompt.value : ''
@@ -534,18 +535,18 @@ function initializeEvents(sidebar, toggle) {
             
             // 根据AI类型获取不同的设置
             if (settings.aiType === 'ollama') {
-                const ollamaModel = document.getElementById('ollama-model');
-                const ollamaUrl = document.getElementById('ollama-url');
+                const ollamaModel = sidebar.querySelector('.ollama-model');
+                const ollamaUrl = sidebar.querySelector('.ollama-endpoint');
                 settings.ollamaModel = ollamaModel ? ollamaModel.value : 'llama3';
                 settings.ollamaUrl = ollamaUrl ? ollamaUrl.value : 'http://localhost:11434';
             } else if (settings.aiType === 'openai') {
-                const openaiKey = document.getElementById('openai-key');
-                const openaiModel = document.getElementById('openai-model');
+                const openaiKey = sidebar.querySelector('.openai-api-key');
+                const openaiModel = sidebar.querySelector('.openai-model');
                 settings.openaiKey = openaiKey ? openaiKey.value : '';
                 settings.openaiModel = openaiModel ? openaiModel.value : 'gpt-3.5-turbo';
             } else if (settings.aiType === 'custom') {
-                const customUrl = document.getElementById('custom-url');
-                const customKey = document.getElementById('custom-key');
+                const customUrl = sidebar.querySelector('.custom-url');
+                const customKey = sidebar.querySelector('.custom-key');
                 settings.customUrl = customUrl ? customUrl.value : '';
                 settings.customKey = customKey ? customKey.value : '';
             }
@@ -636,7 +637,10 @@ function initializeEvents(sidebar, toggle) {
         
         // 处理不同类型的消息
         if (type === 'error') {
-            contentElement.innerHTML = `<div class="error-message">${text}</div>`;
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'error-message';
+            errorDiv.textContent = text;
+            contentElement.appendChild(errorDiv);
         } else if (type === 'loading') {
             contentElement.innerHTML = `
                 <div class="loading-message">
@@ -646,8 +650,7 @@ function initializeEvents(sidebar, toggle) {
                 </div>
             `;
         } else {
-            // 将换行符转换为<br>标签
-            contentElement.innerHTML = text.replace(/\n/g, '<br>');
+            contentElement.textContent = text;
         }
         
         messageElement.appendChild(contentElement);
@@ -833,10 +836,10 @@ function initializeEvents(sidebar, toggle) {
                 customKey: sidebar.querySelector('.custom-key').value
             };
             
-            let response;
+            let data;
             switch (settings.aiType) {
                 case 'ollama':
-                    response = await chrome.runtime.sendMessage({
+                    const ollamaResponse = await chrome.runtime.sendMessage({
                         action: 'queryOllama',
                         prompt: prompt,
                         settings: {
@@ -844,14 +847,14 @@ function initializeEvents(sidebar, toggle) {
                             ollamaModel: settings.ollamaModel
                         }
                     });
-                    if (!response.success) {
-                        throw new Error(response.error);
+                    if (!ollamaResponse.success) {
+                        throw new Error(ollamaResponse.error);
                     }
-                    data = { message: { content: response.data } };
+                    data = { message: { content: ollamaResponse.data } };
                     break;
                     
                 case 'openai':
-                    response = await fetch('https://api.openai.com/v1/chat/completions', {
+                    const openaiResponse = await fetch('https://api.openai.com/v1/chat/completions', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
@@ -862,10 +865,14 @@ function initializeEvents(sidebar, toggle) {
                             messages: [{ role: 'user', content: prompt }]
                         })
                     });
+                    if (!openaiResponse.ok) {
+                        throw new Error(`API错误: ${openaiResponse.statusText}`);
+                    }
+                    data = await openaiResponse.json();
                     break;
                     
                 case 'custom':
-                    response = await fetch(settings.customUrl, {
+                    const customResponse = await fetch(settings.customUrl, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
@@ -875,14 +882,13 @@ function initializeEvents(sidebar, toggle) {
                             messages: [{ role: 'user', content: prompt }]
                         })
                     });
+                    if (!customResponse.ok) {
+                        throw new Error(`API错误: ${customResponse.statusText}`);
+                    }
+                    data = await customResponse.json();
                     break;
             }
             
-            if (!response.ok) {
-                throw new Error(`API错误: ${response.statusText}`);
-            }
-            
-            const data = await response.json();
             const endTime = performance.now();
             const responseTime = ((endTime - startTime) / 1000).toFixed(2);
             
@@ -1038,53 +1044,65 @@ function initializeEvents(sidebar, toggle) {
     // 初始化主题
     initTheme();
     
+    // Store event handlers for proper cleanup
+    const handlers = {
+        toggleSidebar: toggleSidebar,
+        toggleSettings: toggleSettings,
+        updateAITypeSettings: updateAITypeSettings,
+        saveSettings: saveSettings,
+        testModel: testModel,
+        testOllamaConnection: testOllamaConnection,
+        sendButtonClick: function(e) {
+            console.log('发送按钮被点击', e);
+            sendMessage();
+        },
+        inputKeypress: (e) => {
+            if (e.key === 'Enter') {
+                console.log('输入框回车键被按下');
+                sendMessage();
+            }
+        }
+    };
+    
     // 清理现有事件监听器
     const cleanupEvents = () => {
         console.log('清理现有事件监听器');
-        elements.toggle?.removeEventListener('click', toggleSidebar);
-        elements.closeButton?.removeEventListener('click', toggleSidebar);
-        elements.settingsButton?.removeEventListener('click', toggleSettings);
-        elements.settingsBackButton?.removeEventListener('click', toggleSettings);
-        elements.aiTypeSelect?.removeEventListener('change', updateAITypeSettings);
-        elements.saveSettingsButton?.removeEventListener('click', saveSettings);
-        elements.testButton?.removeEventListener('click', testModel);
-        elements.sendButton?.removeEventListener('click', sendMessage);
-        elements.input?.removeEventListener('keypress', null);
-        elements.testOllamaButton?.removeEventListener('click', testOllamaConnection);
+        toggle?.removeEventListener('click', handlers.toggleSidebar);
+        elements.closeButton?.removeEventListener('click', handlers.toggleSidebar);
+        elements.settingsButton?.removeEventListener('click', handlers.toggleSettings);
+        elements.settingsBackButton?.removeEventListener('click', handlers.toggleSettings);
+        elements.aiTypeSelect?.removeEventListener('change', handlers.updateAITypeSettings);
+        elements.saveSettingsButton?.removeEventListener('click', handlers.saveSettings);
+        elements.testButton?.removeEventListener('click', handlers.testModel);
+        elements.sendButton?.removeEventListener('click', handlers.sendButtonClick);
+        elements.input?.removeEventListener('keypress', handlers.inputKeypress);
+        elements.testOllamaButton?.removeEventListener('click', handlers.testOllamaConnection);
     };
 
     // 添加新的事件监听器
     cleanupEvents();
     console.log('开始添加新的事件监听器');
     
-    toggle.addEventListener('click', toggleSidebar);
-    elements.closeButton.addEventListener('click', toggleSidebar);
-    elements.settingsButton.addEventListener('click', toggleSettings);
-    elements.settingsBackButton.addEventListener('click', toggleSettings);
-    elements.aiTypeSelect.addEventListener('change', updateAITypeSettings);
-    elements.saveSettingsButton.addEventListener('click', saveSettings);
+    toggle.addEventListener('click', handlers.toggleSidebar);
+    elements.closeButton.addEventListener('click', handlers.toggleSidebar);
+    elements.settingsButton.addEventListener('click', handlers.toggleSettings);
+    elements.settingsBackButton.addEventListener('click', handlers.toggleSettings);
+    elements.aiTypeSelect.addEventListener('change', handlers.updateAITypeSettings);
+    elements.saveSettingsButton.addEventListener('click', handlers.saveSettings);
     if (elements.testButton) {
-        elements.testButton.addEventListener('click', testModel);
+        elements.testButton.addEventListener('click', handlers.testModel);
     }
     
     // 确保发送按钮事件绑定正确
     console.log('绑定发送按钮点击事件');
-    elements.sendButton.addEventListener('click', function(e) {
-        console.log('发送按钮被点击', e);
-        sendMessage();
-    });
+    elements.sendButton.addEventListener('click', handlers.sendButtonClick);
     
     if (elements.testOllamaButton) {
-        elements.testOllamaButton.addEventListener('click', testOllamaConnection);
+        elements.testOllamaButton.addEventListener('click', handlers.testOllamaConnection);
     }
     
     // 确保输入框回车事件绑定正确
-    elements.input.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') {
-            console.log('输入框回车键被按下');
-            sendMessage();
-        }
-    });
+    elements.input.addEventListener('keypress', handlers.inputKeypress);
 
     // 添加欢迎消息
     if (!elements.messagesContainer.hasChildNodes()) {

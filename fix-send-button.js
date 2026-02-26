@@ -46,7 +46,10 @@ newSendButton.addEventListener('click', async function(e) {
         if (messagesContainer) {
             const messageElement = document.createElement('div');
             messageElement.className = 'ai-assistant-message user';
-            messageElement.innerHTML = `<div class="ai-assistant-message-content">${message}</div>`;
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'ai-assistant-message-content';
+            contentDiv.textContent = message;
+            messageElement.appendChild(contentDiv);
             messagesContainer.appendChild(messageElement);
             messagesContainer.scrollTop = messagesContainer.scrollHeight;
         }
@@ -82,7 +85,10 @@ newSendButton.addEventListener('click', async function(e) {
                 if (messagesContainer && response && response.text) {
                     const responseElement = document.createElement('div');
                     responseElement.className = 'ai-assistant-message assistant';
-                    responseElement.innerHTML = `<div class="ai-assistant-message-content">${response.text.replace(/\n/g, '<br>')}</div>`;
+                    const contentDiv = document.createElement('div');
+                    contentDiv.className = 'ai-assistant-message-content';
+                    contentDiv.textContent = response.text;
+                    responseElement.appendChild(contentDiv);
                     messagesContainer.appendChild(responseElement);
                     messagesContainer.scrollTop = messagesContainer.scrollHeight;
                     

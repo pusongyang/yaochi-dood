@@ -37,16 +37,11 @@
       "matches": ["<all_urls>"],
       "js": ["inject-fix.js"],
       "run_at": "document_idle"
-    },
-    {
-      "matches": ["<all_urls>"],
-      "js": ["inject-test.js"],
-      "run_at": "document_idle"
     }
   ],
   "web_accessible_resources": [
     {
-      "resources": ["fix-send-button.js", "test-fixes.js"],
+      "resources": ["fix-send-button.js"],
       "matches": ["<all_urls>"]
     }
   ]

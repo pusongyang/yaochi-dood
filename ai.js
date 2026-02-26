@@ -65,9 +65,14 @@ if (!window.UKYO_aiService_CLASS) {
                 
                 // 检查扩展上下文是否有效
                 if (!chrome.runtime) {
-                    console.log('扩展上下文无效，等待重试...');
-                    await new Promise(resolve => setTimeout(resolve, 500));
-                    return this.loadSettings();
+                    if (this.retryCount < this.maxRetries) {
+                        this.retryCount++;
+                        console.log(`扩展上下文无效，等待重试 (${this.retryCount}/${this.maxRetries})...`);
+                        await new Promise(resolve => setTimeout(resolve, 500));
+                        return this.loadSettings();
+                    } else {
+                        throw new Error('扩展上下文不可用，已达到最大重试次数');
+                    }
                 }
 
                 // 如果是重试，添加延迟
