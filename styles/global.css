@@ -1,0 +1,33 @@
+:root {
+  font-size: 12px;
+}
+
+/* 推理过程容器 */
+.think-container {
+  @apply relative my-2 bg-gray-50 rounded-lg overflow-hidden;
+}
+
+/* 推理过程内容 */
+.think-content {
+  @apply text-xs text-gray-600 p-3;
+  font-size: 0.9rem;
+}
+
+/* 折叠状态 */
+.think-container.collapsed .think-content {
+  @apply hidden;
+}
+
+/* 展开/折叠按钮 */
+.think-toggle {
+  @apply flex items-center justify-between w-full px-3 py-2 text-sm text-gray-700 bg-gray-100 cursor-pointer hover:bg-gray-200 transition-colors;
+}
+
+/* 展开/折叠图标 */
+.think-toggle-icon {
+  @apply w-4 h-4 transition-transform;
+}
+
+.think-container.collapsed .think-toggle-icon {
+  @apply rotate-180;
+} 
